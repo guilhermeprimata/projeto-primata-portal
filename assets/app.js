@@ -1,5 +1,6 @@
 import { ALL_GAMES, gameDesc, gameUrl } from './games.js';
 import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js';
+import { frames } from './frames.js';
 
 const arcade = document.body.dataset.site === 'arcade';
 const byId = (id) => document.getElementById(id);
@@ -23,6 +24,17 @@ for (const game of catalog) {
   for (const tag of game.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
 }
 const maxTagCount = Math.max(...tagCounts.values());
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+const hoverEffects = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+const tagCloud = byId('tag-cloud');
+const cardsOnScreen = new Set();
+const decodedAtlases = new Map();
+const cardObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) cardsOnScreen.add(entry.target);
+    else cardsOnScreen.delete(entry.target);
+  }
+});
 
 function storedLanguage() {
   try {
@@ -98,7 +110,7 @@ function applyDiscovery(key, id) {
   state[key === 'tag' ? 'theme' : 'tag'] = '';
   search.value = '';
   refresh();
-  byId('browse').scrollIntoView({ block: 'start' });
+  byId('browse').scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
 function renderDiscovery() {
@@ -114,10 +126,13 @@ function renderDiscovery() {
   const weightedTags = [...tagCounts].sort(([a], [b]) =>
     tagLabel(a, state.lang).localeCompare(tagLabel(b, state.lang), state.lang)
   );
-  byId('tag-cloud').replaceChildren(...weightedTags.map(([tag, count]) => {
-    const control = button('tag', tagLabel(tag, state.lang), () => applyDiscovery('tag', tag));
+  tagCloud.replaceChildren(...weightedTags.map(([tag, count], index) => {
+    const control = button('tag', '', () => applyDiscovery('tag', tag));
+    control.append(node('span', { className: 'tag-label', text: tagLabel(tag, state.lang) }));
     control.dataset.tag = tag;
     control.style.setProperty('--tag-size', `${1 + 1.8 * count / maxTagCount}rem`);
+    control.style.setProperty('--depth', String(.45 + (index % 5) * .18));
+    control.style.setProperty('--phase', `${-index * .57}s`);
     control.title = t('results').replace('{n}', count);
     return control;
   }));
@@ -147,6 +162,23 @@ function gameCard(game) {
   if (steam) card.href = '#capital-criminal';
   card.className = `game ${origin.color}`;
   card.dataset.game = game.id;
+  const reel = frames[game.id];
+  if (reel?.length) {
+    card.classList.add('has-gameplay');
+    const gallery = node('span', { className: 'game-reel' });
+    gallery.setAttribute('aria-hidden', 'true');
+    for (const [index, [atlas, slot, rows]] of reel.entries()) {
+      const scene = node('span', { className: index === 0 ? 'game-scene is-current' : 'game-scene' });
+      const url = `./assets/gallery/${atlas}`;
+      scene.dataset.atlas = url;
+      scene.style.setProperty('--rows', String(rows));
+      scene.style.setProperty('--position', `${rows > 1 ? 100 * slot / (rows - 1) : 0}%`);
+      if (index === 0) scene.style.backgroundImage = `url("${url}")`;
+      gallery.append(scene);
+    }
+    card.append(gallery);
+    if (reel.length > 1) cardObserver.observe(card);
+  }
   const meta = node('span', { className: 'game-meta' });
   const icon = node('span', { className: 'game-icon', text: game.emoji });
   icon.setAttribute('aria-hidden', 'true');
@@ -163,6 +195,8 @@ function gameCard(game) {
 function renderGames() {
   const matches = matchGames();
   const grid = byId('games');
+  cardObserver.disconnect();
+  cardsOnScreen.clear();
   grid.replaceChildren(...matches.slice(0, state.limit).map(gameCard));
   if (!matches.length) grid.append(node('p', { text: t('empty') }));
   const theme = themes.find((item) => item.id === state.theme);
@@ -300,14 +334,78 @@ dialog.addEventListener('cancel', (event) => { event.preventDefault(); closeGame
 window.addEventListener('popstate', syncPlayer);
 window.addEventListener('hashchange', syncOrigin);
 
-const effects = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
 const hero = byId('topo');
 hero.addEventListener('pointermove', (event) => {
-  if (!effects.matches) return;
+  if (!hoverEffects.matches) return;
   const rect = hero.getBoundingClientRect();
   hero.style.setProperty('--mx', `${event.clientX - rect.left}px`);
   hero.style.setProperty('--my', `${event.clientY - rect.top}px`);
 });
+
+let nextCloudFrame = 0;
+let cloudX = 0;
+let cloudY = 0;
+tagCloud.addEventListener('pointermove', (event) => {
+  if (!hoverEffects.matches || event.pointerType !== 'mouse') return;
+  const rect = tagCloud.getBoundingClientRect();
+  cloudX = ((event.clientX - rect.left) / rect.width - .5) * 34;
+  cloudY = ((event.clientY - rect.top) / rect.height - .5) * 25;
+  if (nextCloudFrame) return;
+  nextCloudFrame = requestAnimationFrame(() => {
+    tagCloud.style.setProperty('--pull-x', `${cloudX}px`);
+    tagCloud.style.setProperty('--pull-y', `${cloudY}px`);
+    nextCloudFrame = 0;
+  });
+});
+tagCloud.addEventListener('pointerleave', () => {
+  cancelAnimationFrame(nextCloudFrame);
+  nextCloudFrame = 0;
+  tagCloud.style.removeProperty('--pull-x');
+  tagCloud.style.removeProperty('--pull-y');
+});
+
+byId('games').addEventListener('pointermove', (event) => {
+  if (!hoverEffects.matches || event.pointerType !== 'mouse') return;
+  const card = event.target.closest('.game');
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  card.style.setProperty('--shine-x', `${event.clientX - rect.left}px`);
+  card.style.setProperty('--shine-y', `${event.clientY - rect.top}px`);
+});
+
+function prepareAtlas(url) {
+  if (!decodedAtlases.has(url)) {
+    const image = new Image();
+    image.src = url;
+    const loaded = image.decode().then(() => true, () => false);
+    decodedAtlases.set(url, loaded);
+  }
+  return decodedAtlases.get(url);
+}
+
+function advanceReels(time) {
+  if (document.hidden || !motion.matches) return;
+  for (const card of cardsOnScreen) {
+    if (!card.dataset.nextFrame) {
+      card.dataset.nextFrame = time + 4200 + Math.random() * 1800;
+      continue;
+    }
+    if (time < Number(card.dataset.nextFrame)) continue;
+    const scenes = [...card.querySelectorAll('.game-scene')];
+    const currentIndex = scenes.findIndex((scene) => scene.classList.contains('is-current'));
+    const current = scenes[currentIndex];
+    const next = scenes[(currentIndex + 1) % scenes.length];
+    card.dataset.nextFrame = time + 5500;
+    prepareAtlas(next.dataset.atlas).then((loaded) => {
+      if (!loaded || !card.isConnected || !cardsOnScreen.has(card) || !motion.matches) return;
+      next.style.backgroundImage = `url("${next.dataset.atlas}")`;
+      current.classList.replace('is-current', 'is-outgoing');
+      next.classList.add('is-current');
+      setTimeout(() => current.classList.remove('is-outgoing'), 1700);
+    });
+  }
+}
+setInterval(() => advanceReels(performance.now()), 500);
 
 renderLanguage();
 syncOrigin();
