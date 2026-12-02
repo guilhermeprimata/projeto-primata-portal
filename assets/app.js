@@ -343,26 +343,46 @@ hero.addEventListener('pointermove', (event) => {
 });
 
 let nextCloudFrame = 0;
-let cloudX = 0;
-let cloudY = 0;
+let pointer;
+
+function moveTags() {
+  nextCloudFrame = 0;
+  const cloud = tagCloud.getBoundingClientRect();
+  const driftX = (pointer.x - cloud.left - cloud.width / 2) / cloud.width;
+  const driftY = (pointer.y - cloud.top - cloud.height / 2) / cloud.height;
+  const tags = [...tagCloud.children].map((tag) => [tag, tag.getBoundingClientRect()]);
+  const radius = Math.min(180, cloud.width * .34);
+
+  for (const [tag, rect] of tags) {
+    const dx = pointer.x - rect.left - rect.width / 2;
+    const dy = pointer.y - rect.top - rect.height / 2;
+    const proximity = Math.max(0, 1 - Math.hypot(dx, dy) / radius);
+    const pullX = 36 * driftX + dx * proximity * .24;
+    const pullY = 24 * driftY + dy * proximity * .24;
+    tag.style.setProperty('--pull-x', `${pullX.toFixed(2)}px`);
+    tag.style.setProperty('--pull-y', `${pullY.toFixed(2)}px`);
+    tag.style.setProperty('--tag-lift', (1 + .12 * proximity).toFixed(3));
+  }
+}
+
 tagCloud.addEventListener('pointermove', (event) => {
   if (!hoverEffects.matches || event.pointerType !== 'mouse') return;
-  const rect = tagCloud.getBoundingClientRect();
-  cloudX = ((event.clientX - rect.left) / rect.width - .5) * 34;
-  cloudY = ((event.clientY - rect.top) / rect.height - .5) * 25;
-  if (nextCloudFrame) return;
-  nextCloudFrame = requestAnimationFrame(() => {
-    tagCloud.style.setProperty('--pull-x', `${cloudX}px`);
-    tagCloud.style.setProperty('--pull-y', `${cloudY}px`);
-    nextCloudFrame = 0;
-  });
+  pointer = { x: event.clientX, y: event.clientY };
+  if (!nextCloudFrame) nextCloudFrame = requestAnimationFrame(moveTags);
 });
-tagCloud.addEventListener('pointerleave', () => {
+
+function resetTags() {
   cancelAnimationFrame(nextCloudFrame);
   nextCloudFrame = 0;
-  tagCloud.style.removeProperty('--pull-x');
-  tagCloud.style.removeProperty('--pull-y');
-});
+  for (const tag of tagCloud.children) {
+    tag.style.removeProperty('--pull-x');
+    tag.style.removeProperty('--pull-y');
+    tag.style.removeProperty('--tag-lift');
+  }
+}
+
+tagCloud.addEventListener('pointerleave', resetTags);
+hoverEffects.addEventListener('change', resetTags);
 
 byId('games').addEventListener('pointermove', (event) => {
   if (!hoverEffects.matches || event.pointerType !== 'mouse') return;

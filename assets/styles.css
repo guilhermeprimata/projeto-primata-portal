@@ -124,8 +124,9 @@ button.text-link { border: 0; background: none; padding: 0; }
 .tag-label { display: inline-block; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .tag-cloud { padding: .75rem; }
-  .tag-label { translate: calc(var(--pull-x, 0px) * var(--depth)) calc(var(--pull-y, 0px) * var(--depth)); transition: translate .38s cubic-bezier(.2,.75,.3,1); animation: tag-drift 6.5s ease-in-out var(--phase) infinite; }
+  .tag-label { translate: calc(var(--pull-x, 0px) * var(--depth)) calc(var(--pull-y, 0px) * var(--depth)); scale: var(--tag-lift, 1); transition: translate .46s cubic-bezier(.2,.75,.3,1), scale .46s cubic-bezier(.2,.75,.3,1); animation: tag-drift 6.5s ease-in-out var(--phase) infinite; }
   .tag:hover .tag-label, .tag:focus-visible .tag-label { animation-play-state: paused; }
+  .tag:focus-visible .tag-label { translate: none; scale: 1; }
   @keyframes tag-drift { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
 }
 .capital { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 2rem; }
