@@ -1,4 +1,4 @@
-import { ALL_GAMES, gameDesc, gameUrl } from './games.js';
+import { ALL_GAMES, gameDesc, gameUrl } from './games.js?v=4.1';
 import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js';
 import { frames } from './frames.js';
 
