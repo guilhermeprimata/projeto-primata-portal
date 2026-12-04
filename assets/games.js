@@ -192,7 +192,7 @@ export const COLECAO2_GAMES = [
     slug: 'protocyber-cop',
     source: 'colecao2',
     earlyAccess: true,
-    name: 'PROTOCYBER COP: PROTO-7',
+    name: 'Protocyber Cop: Proto-7',
     emoji: '🤖',
     category: 'acao',
     c1: '#0f172a',
