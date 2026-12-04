@@ -1,352 +1,432 @@
-import {
-  COLECAO2_GAMES,
-  QUICKPLAY_GAMES,
-  ALL_GAMES,
-  gameUrl,
-  gameDesc
-} from './games.js';
-import {
-  SUPPORTED_LANGS,
-  LANG_META,
-  detectInitialLang,
-  persistLang,
-  t,
-  categoryLabel
-} from './i18n.js';
+import { ALL_GAMES, gameDesc, gameUrl } from './games.js?v=4.1';
+import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js';
+import { frames } from './frames.js';
 
-const $ = (id) => document.getElementById(id);
-
-const state = {
-  lang: detectInitialLang(),
-  scope: 'all',
-  filter: 'todos',
-  query: '',
-  current: null,
-  toastTimer: null
-};
-
-const CARD_PALETTES = [
-  '#1f3344', '#2c2944', '#1d3a34', '#3d262f',
-  '#283c52', '#3d2f24', '#2e3c28', '#252f47'
+const arcade = document.body.dataset.site === 'arcade';
+const byId = (id) => document.getElementById(id);
+const search = byId('search');
+const dialog = byId('player');
+const frame = byId('player-frame');
+const origins = [
+  { id: 'colecao2', color: 'c2', hash: 'colecao-dois', name: 'c2', label: 'early', description: 'localDesc' },
+  { id: 'quickplay', color: 'qp', hash: 'quickplay', title: 'Quickplay', label: 'browser', description: 'quickDesc' },
+  { id: 'steam', color: 'cc', title: 'Capital Criminal', label: 'steamDemo', description: 'capitalDesc' },
 ];
+const capital = { id: 'capital_criminal', name: 'Capital Criminal', emoji: '💼', source: 'steam', category: 'estrategia' };
+const catalog = [...ALL_GAMES, capital].map((game) => ({ ...game, tags: gameTags(game) }));
+const bySource = new Map(origins.map((origin) => [origin.id, origin]));
+const originName = (origin) => origin.title || t(origin.name);
+const normalize = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
+const defaultOrigin = arcade ? 'colecao2' : 'all';
+const batchSize = 12;
+const tagCounts = new Map();
+for (const game of catalog) {
+  for (const tag of game.tags) tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+}
+const maxTagCount = Math.max(...tagCounts.values());
+const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+const hoverEffects = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+const tagCloud = byId('tag-cloud');
+const cardsOnScreen = new Set();
+const decodedAtlases = new Map();
+const cardObserver = new IntersectionObserver((entries) => {
+  for (const entry of entries) {
+    if (entry.isIntersecting) cardsOnScreen.add(entry.target);
+    else cardsOnScreen.delete(entry.target);
+  }
+});
 
-const norm = (str) => String(str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-const esc = (str) => String(str).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-
-function deepUrl(game) {
-  const url = new URL(window.location.href);
-  url.searchParams.set('jogo', game.id);
-  url.searchParams.set('lang', state.lang);
-  return url.toString();
+function storedLanguage() {
+  try {
+    return localStorage.getItem('ppg_lang_v1');
+  } catch {
+    return null;
+  }
 }
 
-function toast(message) {
-  const el = $('toast');
-  el.textContent = message;
-  el.classList.add('is-visible');
-  clearTimeout(state.toastTimer);
-  state.toastTimer = setTimeout(() => el.classList.remove('is-visible'), 2700);
-}
-
-function renderLangSwitchers() {
-  for (const containerId of ['langSwitcher', 'langSwitcherMobile']) {
-    const wrap = $(containerId);
-    if (!wrap) continue;
-    wrap.replaceChildren();
-    for (const lang of SUPPORTED_LANGS) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'lang-btn' + (lang === state.lang ? ' is-active' : '');
-      btn.textContent = LANG_META[lang].code;
-      btn.title = LANG_META[lang].native;
-      btn.setAttribute('aria-pressed', String(lang === state.lang));
-      btn.addEventListener('click', () => setLang(lang));
-      wrap.appendChild(btn);
+function initialLanguage() {
+  const urlLanguage = new URL(location.href).searchParams.get('lang');
+  for (const value of [urlLanguage, storedLanguage(), ...navigator.languages, 'pt-BR']) {
+    if (locales.includes(value)) return value;
+    if (value) {
+      const match = locales.find((locale) => locale.split('-')[0] === value.split('-')[0].toLowerCase());
+      if (match) return match;
     }
   }
 }
 
-function applyTranslations() {
-  const lang = state.lang;
-  document.documentElement.lang = lang;
-  document.title = state.current
-    ? `${state.current.name} — Projeto Primata Games`
-    : t(lang, 'metaTitle');
+const state = { lang: initialLanguage(), origin: defaultOrigin, tag: '', theme: '', limit: batchSize };
+let t = translations(state.lang);
+let activeGame;
+let opener;
 
-  const metaDesc = document.querySelector('meta[name="description"]');
-  if (metaDesc) metaDesc.setAttribute('content', t(lang, 'metaDesc'));
-
-  document.querySelectorAll('[data-i18n]').forEach((el) => {
-    el.textContent = t(lang, el.dataset.i18n);
-  });
-  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-    el.setAttribute('placeholder', t(lang, el.dataset.i18nPlaceholder));
-  });
-  document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
-    el.setAttribute('aria-label', t(lang, el.dataset.i18nAria));
-  });
-
-  renderLangSwitchers();
-  renderColecao2();
-  renderVault();
-  if (state.current) updatePlayerLabels(state.current);
+function node(tag, options = {}) {
+  const element = document.createElement(tag);
+  if (options.className) element.className = options.className;
+  if (options.text) element.textContent = options.text;
+  return element;
 }
 
-function setLang(lang) {
-  if (!SUPPORTED_LANGS.includes(lang) || lang === state.lang) return;
-  state.lang = lang;
-  persistLang(lang);
-  applyTranslations();
+function button(className, text, listener) {
+  const control = node('button', { className, text });
+  control.type = 'button';
+  control.addEventListener('click', listener);
+  return control;
 }
 
-function renderColecao2() {
-  const grid = $('colecao2Grid');
-  if (!grid) return;
-  grid.replaceChildren();
-  const frag = document.createDocumentFragment();
-  const lang = state.lang;
+function selectOrigin(id) {
+  state.origin = id;
+  state.tag = '';
+  state.theme = '';
+  search.value = '';
+  refresh();
+}
 
-  for (const game of COLECAO2_GAMES) {
-    const card = document.createElement('article');
-    card.className = 'c2-card';
-    card.innerHTML = `
-      <div class="c2-banner">
-        <div class="c2-badges">
-          <span class="c2-genre">${esc(categoryLabel(lang, game.category))}</span>
-          <span class="c2-ea-pill">${esc(t(lang, 'badgeEarlyAccess'))}</span>
-        </div>
-        <span class="c2-emoji" aria-hidden="true">${game.emoji}</span>
-      </div>
-      <div class="c2-body">
-        <h3>${esc(game.name)}</h3>
-        <p>${esc(gameDesc(game, lang))}</p>
-        <div class="c2-actions">
-          <button type="button" class="c2-play-btn">▶ ${esc(t(lang, 'c2PlayBtn'))}</button>
-          <a class="c2-ext-btn" href="${esc(gameUrl(game))}" target="_blank" rel="noopener noreferrer" title="${esc(t(lang, 'c2NewTabTitle'))}" aria-label="${esc(game.name)} — ${esc(t(lang, 'c2NewTabTitle'))}">↗</a>
-        </div>
-      </div>
-    `;
-    const banner = card.querySelector('.c2-banner');
-    banner.style.setProperty('--c1', game.c1);
-    banner.style.setProperty('--c2', game.c2);
-    card.querySelector('.c2-play-btn').addEventListener('click', () => openGame(game, true));
-    frag.appendChild(card);
+function renderOrigins() {
+  byId('origins').replaceChildren(...origins.map((origin) => {
+    const link = node('a', { className: `origin ${origin.color}` });
+    if (origin.hash) link.id = origin.hash;
+    link.href = origin.hash ? '#browse' : '#capital-criminal';
+    link.dataset.origin = origin.id;
+    link.append(
+      node('p', { className: 'label', text: t(origin.label) }),
+      node('h3', { text: originName(origin) }),
+      node('p', { text: t(origin.description) })
+    );
+    if (origin.hash) link.addEventListener('click', () => selectOrigin(origin.id));
+    return link;
+  }));
+  const options = [{ id: 'all', title: t('all') }, ...origins];
+  byId('filters').replaceChildren(...options.map((origin) => {
+    const filter = button('filter', originName(origin), () => selectOrigin(origin.id));
+    filter.dataset.origin = origin.id;
+    return filter;
+  }));
+}
+
+function applyDiscovery(key, id) {
+  state.origin = 'all';
+  state[key] = state[key] === id ? '' : id;
+  state[key === 'tag' ? 'theme' : 'tag'] = '';
+  search.value = '';
+  refresh();
+  byId('browse').scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
+function renderDiscovery() {
+  byId('theme-grid').replaceChildren(...themes.map((theme) => {
+    const control = button('theme', '', () => applyDiscovery('theme', theme.id));
+    control.dataset.theme = theme.id;
+    control.append(
+      node('strong', { text: localized(theme.name, state.lang) }),
+      node('span', { text: localized(theme.note, state.lang) })
+    );
+    return control;
+  }));
+  const weightedTags = [...tagCounts].sort(([a], [b]) =>
+    tagLabel(a, state.lang).localeCompare(tagLabel(b, state.lang), state.lang)
+  );
+  tagCloud.replaceChildren(...weightedTags.map(([tag, count], index) => {
+    const control = button('tag', '', () => applyDiscovery('tag', tag));
+    control.append(node('span', { className: 'tag-label', text: tagLabel(tag, state.lang) }));
+    control.dataset.tag = tag;
+    control.style.setProperty('--tag-size', `${1 + 1.8 * count / maxTagCount}rem`);
+    control.style.setProperty('--depth', String(.45 + (index % 5) * .18));
+    control.style.setProperty('--phase', `${-index * .57}s`);
+    control.title = t('results').replace('{n}', count);
+    return control;
+  }));
+}
+
+function matchGames() {
+  const words = normalize(search.value).split(/\s+/).filter(Boolean);
+  const theme = themes.find((item) => item.id === state.theme);
+  return catalog.filter((game) => {
+    if (state.origin !== 'all' && game.source !== state.origin) return false;
+    if (state.tag && !game.tags.includes(state.tag)) return false;
+    if (theme && !theme.ids.split(' ').includes(game.id)) return false;
+    const origin = bySource.get(game.source);
+    const description = game.source === 'steam' ? t('capitalText') : gameDesc(game, state.lang);
+    const tags = game.tags.map((tag) => tagLabel(tag, state.lang)).join(' ');
+    const themed = themes.filter((item) => item.ids.split(' ').includes(game.id))
+      .map((item) => localized(item.name, state.lang)).join(' ');
+    const searchable = normalize(`${game.name} ${description} ${originName(origin)} ${tags} ${themed}`);
+    return words.every((word) => searchable.includes(word));
+  });
+}
+
+function gameCard(game) {
+  const origin = bySource.get(game.source);
+  const steam = game.source === 'steam';
+  const card = steam ? node('a') : button('', '', (event) => openGame(game, event.currentTarget));
+  if (steam) card.href = '#capital-criminal';
+  card.className = `game ${origin.color}`;
+  card.dataset.game = game.id;
+  const reel = frames[game.id];
+  if (reel?.length) {
+    card.classList.add('has-gameplay');
+    const gallery = node('span', { className: 'game-reel' });
+    gallery.setAttribute('aria-hidden', 'true');
+    for (const [index, [atlas, slot, rows]] of reel.entries()) {
+      const scene = node('span', { className: index === 0 ? 'game-scene is-current' : 'game-scene' });
+      const url = `./assets/gallery/${atlas}`;
+      scene.dataset.atlas = url;
+      scene.style.setProperty('--rows', String(rows));
+      scene.style.setProperty('--position', `${rows > 1 ? 100 * slot / (rows - 1) : 0}%`);
+      if (index === 0) scene.style.backgroundImage = `url("${url}")`;
+      gallery.append(scene);
+    }
+    card.append(gallery);
+    if (reel.length > 1) cardObserver.observe(card);
   }
-  grid.appendChild(frag);
+  const meta = node('span', { className: 'game-meta' });
+  const icon = node('span', { className: 'game-icon', text: game.emoji });
+  icon.setAttribute('aria-hidden', 'true');
+  meta.append(icon, node('span', { text: `${originName(origin)} · ${tagLabel(game.category, state.lang)}` }));
+  card.append(
+    meta,
+    node('strong', { text: game.name }),
+    node('span', { className: 'description', text: steam ? t('capitalDesc') : gameDesc(game, state.lang) }),
+    node('span', { className: 'game-cta', text: steam ? t('ctaSteam') : t('play') })
+  );
+  return card;
 }
 
-function filteredVaultGames() {
-  const lang = state.lang;
-  const q = norm(state.query);
-  return ALL_GAMES.filter((g) => {
-    if (state.scope !== 'all' && g.source !== state.scope) return false;
-    if (state.filter !== 'todos' && g.category !== state.filter) return false;
-    if (!q) return true;
-    const hay = norm(`${g.name} ${gameDesc(g, lang)} ${categoryLabel(lang, g.category)} ${g.source}`);
-    return hay.includes(q);
-  });
+function renderGames() {
+  const matches = matchGames();
+  const grid = byId('games');
+  cardObserver.disconnect();
+  cardsOnScreen.clear();
+  grid.replaceChildren(...matches.slice(0, state.limit).map(gameCard));
+  if (!matches.length) grid.append(node('p', { text: t('empty') }));
+  const theme = themes.find((item) => item.id === state.theme);
+  const selected = state.tag ? tagLabel(state.tag, state.lang) : theme && localized(theme.name, state.lang);
+  byId('results').textContent = [t('results').replace('{n}', matches.length), selected].filter(Boolean).join(' · ');
+  byId('more').hidden = matches.length <= state.limit;
+  byId('clear').hidden = !(search.value || state.tag || state.theme || state.origin !== defaultOrigin);
+  for (const item of document.querySelectorAll('.filter, .theme, .tag')) {
+    const active = item.dataset.origin === state.origin || item.dataset.theme === state.theme || item.dataset.tag === state.tag;
+    item.setAttribute('aria-pressed', String(active));
+  }
+  for (const item of document.querySelectorAll('.origin')) {
+    item.classList.toggle('active', item.dataset.origin === state.origin);
+  }
 }
 
-function renderVault() {
-  const grid = $('vaultGrid');
-  if (!grid) return;
-  const list = filteredVaultGames();
-  const lang = state.lang;
-  grid.replaceChildren();
-
-  const frag = document.createDocumentFragment();
-  list.forEach((game, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'vault-card';
-    btn.setAttribute('aria-label', `${game.name} — ${t(lang, 'playCardCta')}`);
-    const bg = game.c1 || CARD_PALETTES[(idx * 3 + game.name.length) % CARD_PALETTES.length];
-    btn.innerHTML = `
-      <div class="vault-art">
-        <div class="vault-art-top">
-          <span class="vault-cat">${esc(categoryLabel(lang, game.category))}</span>
-          ${game.earlyAccess ? `<span class="vault-ea">${esc(t(lang, 'badgeEarlyAccess'))}</span>` : ''}
-        </div>
-        <span class="vault-emoji" aria-hidden="true">${game.emoji}</span>
-      </div>
-      <div class="vault-body">
-        <strong class="vault-title">${esc(game.name)}</strong>
-        <span class="vault-desc">${esc(gameDesc(game, lang))}</span>
-        <span class="vault-play"><span>${esc(t(lang, 'playCardCta'))}</span><span aria-hidden="true">↗</span></span>
-      </div>
-    `;
-    btn.querySelector('.vault-art').style.setProperty('--accent-bg', bg);
-    btn.addEventListener('click', () => openGame(game, true));
-    frag.appendChild(btn);
-  });
-  grid.appendChild(frag);
-
-  const countText = t(lang, list.length === 1 ? 'resultsSingle' : 'resultsPlural', { n: list.length });
-  $('resultsText').textContent = `${countText} · ${t(lang, 'resultsSuffix')}`;
-  $('emptyState').hidden = list.length > 0;
+function refresh() {
+  state.limit = batchSize;
+  renderGames();
 }
 
-function updatePlayerLabels(game) {
-  const lang = state.lang;
-  const isC2 = game.source === 'colecao2';
-  $('playerEyebrow').textContent = t(lang, isC2 ? 'playerEyebrowC2' : 'playerEyebrowQp');
-  $('playerLoadingSub').textContent = t(lang, isC2 ? 'playerLoadingC2' : 'playerLoadingQp');
-  $('playerFooterNote').textContent = t(lang, isC2 ? 'playerFooterC2' : 'playerFooterQp');
-  $('playerFrame').title = `${game.name} — Projeto Primata Games`;
+function renderLanguage() {
+  t = translations(state.lang);
+  document.documentElement.lang = state.lang;
+  byId('locale').value = state.lang;
+  byId('locale').setAttribute('aria-label', t('language'));
+  byId('filters').setAttribute('aria-label', t('categoria'));
+  for (const item of document.querySelectorAll('[data-copy]')) item.textContent = t(item.dataset.copy);
+  for (const item of document.querySelectorAll('[data-placeholder]')) item.placeholder = t(item.dataset.placeholder);
+  byId('close').setAttribute('aria-label', t('close'));
+  renderOrigins();
+  renderDiscovery();
+  renderGames();
 }
 
-function openGame(game, pushHistory = true) {
-  if (!game) return;
-  const dlg = $('playerDialog');
-  if (state.current?.id === game.id && dlg.open) return;
+function addressFor(game) {
+  const url = new URL(location.href);
+  url.searchParams.delete('game');
+  if (game) url.searchParams.set('jogo', game.id);
+  else url.searchParams.delete('jogo');
+  return url;
+}
 
-  state.current = game;
-  $('playerTitle').textContent = game.name;
-  $('playerIcon').textContent = game.emoji;
-  $('playerNewTab').href = gameUrl(game);
-  updatePlayerLabels(game);
-
-  $('playerLoading').classList.remove('is-hidden');
-  $('playerFrame').src = gameUrl(game);
-
-  if (!dlg.open) dlg.showModal();
+function openGame(game, trigger, push = true) {
+  if (activeGame?.id === game.id) return;
+  activeGame = game;
+  opener = trigger;
+  const url = arcade && game.source === 'colecao2' ? `./games/${encodeURIComponent(game.slug)}/` : gameUrl(game);
+  byId('player-title').textContent = game.name;
+  byId('share').textContent = t('share');
+  byId('player-link').href = url;
+  frame.title = game.name;
+  frame.src = url;
+  if (!dialog.open) dialog.showModal();
+  byId('close').focus();
+  if (push) history.pushState({ primataPlayer: true }, '', addressFor(game));
   document.title = `${game.name} — Projeto Primata Games`;
+}
 
-  if (pushHistory) {
-    const url = new URL(window.location.href);
-    url.searchParams.set('jogo', game.id);
-    window.history.pushState({ jogo: game.id }, '', url);
+function closeGame(fromHistory = false) {
+  if (!activeGame) return;
+  activeGame = null;
+  frame.removeAttribute('src');
+  dialog.close();
+  document.title = siteTitle;
+  if (!fromHistory) {
+    if (history.state?.primataPlayer) history.back();
+    else history.replaceState(null, '', addressFor());
+  }
+  if (opener?.isConnected) opener.focus();
+  opener = null;
+}
+
+function syncPlayer() {
+  const params = new URLSearchParams(location.search);
+  const identifier = params.get('jogo') || params.get('game');
+  const game = catalog.find((item) => item.source !== 'steam' && (item.id === identifier || item.slug === identifier || item.file === identifier));
+  if (game) openGame(game, null, false);
+  else closeGame(true);
+}
+
+function syncOrigin() {
+  const origin = origins.find((item) => item.hash && location.hash === `#${item.hash}`);
+  if (origin) selectOrigin(origin.id);
+}
+
+const siteTitle = document.title;
+byId('count-c2').textContent = catalog.filter((game) => game.source === 'colecao2').length;
+byId('count-qp').textContent = catalog.filter((game) => game.source === 'quickplay').length;
+byId('fullscreen').hidden = !document.fullscreenEnabled;
+byId('share').hidden = !navigator.clipboard?.writeText;
+byId('locale').addEventListener('change', (event) => {
+  state.lang = event.target.value;
+  try { localStorage.setItem('ppg_lang_v1', state.lang); } catch { /* Private browsing. */ }
+  const url = new URL(location.href);
+  url.searchParams.set('lang', state.lang);
+  history.replaceState(history.state, '', url);
+  renderLanguage();
+});
+search.addEventListener('input', refresh);
+byId('clear').addEventListener('click', () => {
+  selectOrigin(defaultOrigin);
+  search.focus();
+});
+byId('more').addEventListener('click', () => {
+  const index = state.limit;
+  state.limit += batchSize;
+  renderGames();
+  byId('games').children[index]?.focus({ preventScroll: true });
+});
+byId('random').addEventListener('click', (event) => {
+  const playable = matchGames().filter((game) => game.source !== 'steam');
+  const fallback = catalog.filter((game) => game.source !== 'steam');
+  const list = playable.length ? playable : fallback;
+  openGame(list[Math.floor(Math.random() * list.length)], event.currentTarget);
+});
+byId('close').addEventListener('click', () => closeGame());
+byId('share').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(addressFor(activeGame).href);
+    byId('share').textContent = t('copied');
+  } catch {
+    byId('player-link').focus();
+  }
+});
+byId('fullscreen').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await frame.requestFullscreen();
+  } catch {
+    byId('player-link').focus();
+  }
+});
+dialog.addEventListener('cancel', (event) => { event.preventDefault(); closeGame(); });
+window.addEventListener('popstate', syncPlayer);
+window.addEventListener('hashchange', syncOrigin);
+
+const hero = byId('topo');
+hero.addEventListener('pointermove', (event) => {
+  if (!hoverEffects.matches) return;
+  const rect = hero.getBoundingClientRect();
+  hero.style.setProperty('--mx', `${event.clientX - rect.left}px`);
+  hero.style.setProperty('--my', `${event.clientY - rect.top}px`);
+});
+
+let nextCloudFrame = 0;
+let pointer;
+
+function moveTags() {
+  nextCloudFrame = 0;
+  const cloud = tagCloud.getBoundingClientRect();
+  const driftX = (pointer.x - cloud.left - cloud.width / 2) / cloud.width;
+  const driftY = (pointer.y - cloud.top - cloud.height / 2) / cloud.height;
+  const tags = [...tagCloud.children].map((tag) => [tag, tag.getBoundingClientRect()]);
+  const radius = Math.min(180, cloud.width * .34);
+
+  for (const [tag, rect] of tags) {
+    const dx = pointer.x - rect.left - rect.width / 2;
+    const dy = pointer.y - rect.top - rect.height / 2;
+    const proximity = Math.max(0, 1 - Math.hypot(dx, dy) / radius);
+    const pullX = 36 * driftX + dx * proximity * .24;
+    const pullY = 24 * driftY + dy * proximity * .24;
+    tag.style.setProperty('--pull-x', `${pullX.toFixed(2)}px`);
+    tag.style.setProperty('--pull-y', `${pullY.toFixed(2)}px`);
+    tag.style.setProperty('--tag-lift', (1 + .12 * proximity).toFixed(3));
   }
 }
 
-function closeGame(pushHistory = true) {
-  const dlg = $('playerDialog');
-  if (!dlg.open) return;
-  dlg.close();
-  $('playerFrame').removeAttribute('src');
-  state.current = null;
-  document.title = t(state.lang, 'metaTitle');
+tagCloud.addEventListener('pointermove', (event) => {
+  if (!hoverEffects.matches || event.pointerType !== 'mouse') return;
+  pointer = { x: event.clientX, y: event.clientY };
+  if (!nextCloudFrame) nextCloudFrame = requestAnimationFrame(moveTags);
+});
 
-  if (pushHistory) {
-    const url = new URL(window.location.href);
-    url.searchParams.delete('jogo');
-    window.history.pushState({ jogo: null }, '', url);
+function resetTags() {
+  cancelAnimationFrame(nextCloudFrame);
+  nextCloudFrame = 0;
+  for (const tag of tagCloud.children) {
+    tag.style.removeProperty('--pull-x');
+    tag.style.removeProperty('--pull-y');
+    tag.style.removeProperty('--tag-lift');
   }
 }
 
-function handlePopState() {
-  const gameId = new URL(window.location.href).searchParams.get('jogo');
-  const found = ALL_GAMES.find((g) => g.id === gameId);
-  if (found) openGame(found, false);
-  else closeGame(false);
-}
+tagCloud.addEventListener('pointerleave', resetTags);
+hoverEffects.addEventListener('change', resetTags);
 
-function launchRandom(pool) {
-  if (!pool.length) {
-    toast(t(state.lang, 'toastClearSearch'));
-    return;
+byId('games').addEventListener('pointermove', (event) => {
+  if (!hoverEffects.matches || event.pointerType !== 'mouse') return;
+  const card = event.target.closest('.game');
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  card.style.setProperty('--shine-x', `${event.clientX - rect.left}px`);
+  card.style.setProperty('--shine-y', `${event.clientY - rect.top}px`);
+});
+
+function prepareAtlas(url) {
+  if (!decodedAtlases.has(url)) {
+    const image = new Image();
+    image.src = url;
+    const loaded = image.decode().then(() => true, () => false);
+    decodedAtlases.set(url, loaded);
   }
-  const pick = pool[Math.floor(Math.random() * pool.length)];
-  openGame(pick, true);
+  return decodedAtlases.get(url);
 }
 
-function wireEvents() {
-  $('heroTotalGames').textContent = ALL_GAMES.length;
-  $('vaultTotalCount').textContent = ALL_GAMES.length;
-  $('navQpCount').textContent = QUICKPLAY_GAMES.length;
-  $('countScopeAll').textContent = ALL_GAMES.length;
-  $('countScopeQp').textContent = QUICKPLAY_GAMES.length;
-  $('countScopeC2').textContent = COLECAO2_GAMES.length;
-  $('year').textContent = new Date().getFullYear();
-
-  $('scopeTabs').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-scope]');
-    if (!btn) return;
-    state.scope = btn.dataset.scope;
-    $('scopeTabs').querySelectorAll('button').forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle('is-active', active);
-      b.setAttribute('aria-selected', String(active));
-    });
-    renderVault();
-  });
-
-  $('catFilters').addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-filter]');
-    if (!btn) return;
-    state.filter = btn.dataset.filter;
-    $('catFilters').querySelectorAll('button').forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle('is-active', active);
-      b.setAttribute('aria-pressed', String(active));
-    });
-    renderVault();
-  });
-
-  $('gameSearch').addEventListener('input', (e) => {
-    state.query = e.target.value.trim();
-    renderVault();
-  });
-
-  $('resetFilters').addEventListener('click', () => {
-    state.query = '';
-    state.scope = 'all';
-    state.filter = 'todos';
-    $('gameSearch').value = '';
-    $('scopeTabs').querySelector('[data-scope="all"]').click();
-    $('catFilters').querySelector('[data-filter="todos"]').click();
-    $('gameSearch').focus();
-  });
-
-  $('randomGame').addEventListener('click', () => launchRandom(filteredVaultGames()));
-  $('studioRandomBtn').addEventListener('click', () => launchRandom(ALL_GAMES));
-
-  const drawer = $('mobileDrawer');
-  const toggle = $('menuToggle');
-  toggle.addEventListener('click', () => {
-    const open = drawer.hidden;
-    drawer.hidden = !open;
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', t(state.lang, open ? 'menuClose' : 'menuOpen'));
-  });
-  drawer.querySelectorAll('a').forEach((a) => {
-    a.addEventListener('click', () => {
-      drawer.hidden = true;
-      toggle.setAttribute('aria-expanded', 'false');
-    });
-  });
-
-  $('playerClose').addEventListener('click', () => closeGame(true));
-  $('playerDialog').addEventListener('cancel', (e) => { e.preventDefault(); closeGame(true); });
-  $('playerDialog').addEventListener('click', (e) => { if (e.target === $('playerDialog')) closeGame(true); });
-  $('playerFrame').addEventListener('load', () => $('playerLoading').classList.add('is-hidden'));
-
-  $('playerFullscreen').addEventListener('click', async () => {
-    const stage = $('playerStage');
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await stage.requestFullscreen();
-    } catch {
-      toast(t(state.lang, 'toastNoFullscreen'));
+function advanceReels(time) {
+  if (document.hidden || !motion.matches) return;
+  for (const card of cardsOnScreen) {
+    if (!card.dataset.nextFrame) {
+      card.dataset.nextFrame = time + 4200 + Math.random() * 1800;
+      continue;
     }
-  });
-
-  $('playerCopy').addEventListener('click', async () => {
-    if (!state.current) return;
-    try {
-      await navigator.clipboard.writeText(deepUrl(state.current));
-      toast(t(state.lang, 'toastCopied'));
-    } catch {
-      toast(t(state.lang, 'toastCopyFail'));
-    }
-  });
-
-  window.addEventListener('popstate', handlePopState);
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && $('playerDialog').open) closeGame(true);
-  });
+    if (time < Number(card.dataset.nextFrame)) continue;
+    const scenes = [...card.querySelectorAll('.game-scene')];
+    const currentIndex = scenes.findIndex((scene) => scene.classList.contains('is-current'));
+    const current = scenes[currentIndex];
+    const next = scenes[(currentIndex + 1) % scenes.length];
+    card.dataset.nextFrame = time + 5500;
+    prepareAtlas(next.dataset.atlas).then((loaded) => {
+      if (!loaded || !card.isConnected || !cardsOnScreen.has(card) || !motion.matches) return;
+      next.style.backgroundImage = `url("${next.dataset.atlas}")`;
+      current.classList.replace('is-current', 'is-outgoing');
+      next.classList.add('is-current');
+      setTimeout(() => current.classList.remove('is-outgoing'), 1700);
+    });
+  }
 }
+setInterval(() => advanceReels(performance.now()), 500);
 
-wireEvents();
-applyTranslations();
-handlePopState();
+renderLanguage();
+syncOrigin();
+syncPlayer();

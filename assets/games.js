@@ -7,6 +7,7 @@ export const COLECAO2_BASE = 'https://primata-arcade.pages.dev/games/';
 
 export const COLECAO2_GAMES = [
   {
+<<<<<<< HEAD
     id: 'a_ultima_represa',
     slug: 'a-ultima-represa',
     source: 'colecao2',
@@ -22,6 +23,23 @@ export const COLECAO2_GAMES = [
       'ru-RU': 'Постапокалиптическая книга-игра с реалистичной состаренной бумагой, впитавшимися чернилами и 3D-кубиками.',
       'zh-CN': '末日生存互动游戏书，模拟真实泛黄纸张、毛细吸墨文字与物理3D骰子。',
       'en-US': 'Post-apocalyptic survival gamebook with procedural aged paper, capillary ink absorption, and 3D physics dice.'
+=======
+    id: 'clank',
+    slug: 'clank',
+    source: 'colecao2',
+    earlyAccess: true,
+    name: 'Clank!',
+    emoji: '🧲',
+    category: 'simulacao',
+    c1: '#08131f',
+    c2: '#92602a',
+    desc: {
+      'pt-BR': 'Lance o ímã, vasculhe as profundezas e recupere tesouros e sucata em um simulador de pesca magnética.',
+      'es-ES': 'Lanza el imán, explora las profundidades y recupera tesoros y chatarra en un simulador de pesca magnética.',
+      'ru-RU': 'Забрасывайте магнит, исследуйте глубины и поднимайте сокровища и металлолом в симуляторе магнитной рыбалки.',
+      'zh-CN': '抛出磁铁，探索水下深处，在磁铁钓鱼模拟器中打捞宝藏和废金属。',
+      'en-US': 'Cast your magnet, explore the depths, and haul up treasure and scrap in a magnet fishing simulator.'
+>>>>>>> 3887895aa6a0eb008b65518ce3f40afccc1bfc6f
     }
   },
   {
@@ -222,7 +240,7 @@ export const QUICKPLAY_GAMES = [
     'zh-CN': '狂暴蠕虫乱斗，进化升级、挑战首领与数值狂欢。',
     'en-US': 'Rival worms, rapid evolution, boss fights, and escalating arcade chaos.'
   }},
-  { id: 'survive_ninja_mayhem', file: 'survive_ninja_mayhem.html', source: 'quickplay', name: 'SURVIVE — Ninja Mayhem', emoji: '🥷', category: 'acao', desc: {
+  { id: 'survive_ninja_mayhem', file: 'survive_ninja_mayhem.html', source: 'quickplay', name: 'Survive - Ninja Mayhem', emoji: '🥷', category: 'acao', desc: {
     'pt-BR': 'Runner apocalíptico com meteoros, shurikens e 15 fases.',
     'es-ES': 'Runner apocalíptico con meteoritos, shurikens y 15 fases.',
     'ru-RU': 'Апокалиптический раннер с метеорами, сюрикенами и 15 уровнями.',
@@ -285,7 +303,7 @@ export const QUICKPLAY_GAMES = [
     'zh-CN': '像素风猫咪营救，连击加分并迎接不断升级的挑战。',
     'en-US': 'Rescue falling kittens, build combos, and keep up with rising speed.'
   }},
-  { id: 'arqueiro', file: 'bow_and_arrow.html', source: 'quickplay', name: 'Arqueiro do Vale', emoji: '🏹', category: 'acao', desc: {
+  { id: 'arqueiro', file: 'bow_and_arrow.html', source: 'quickplay', name: 'Willian Tellson', emoji: '🏹', category: 'acao', desc: {
     'pt-BR': 'Dez fases de arco e flecha, precisão e combos.',
     'es-ES': 'Diez fases de tiro con arco, precisión y combos.',
     'ru-RU': 'Десять уровней стрельбы из лука на точность и комбо.',
@@ -355,13 +373,6 @@ export const QUICKPLAY_GAMES = [
     'zh-CN': '圈地领土争夺战，保护轨迹并击败对手。',
     'en-US': 'Territorial conquest with vulnerable trails and aggressive rivals.'
   }},
-  { id: 'dropworks', file: 'dropworks.html', source: 'quickplay', name: 'Dropworks', emoji: '🧪', category: 'puzzle', desc: {
-    'pt-BR': 'Precisão e timing numa fábrica cheia de recipientes.',
-    'es-ES': 'Precisión y ritmo en una fábrica llena de recipientes.',
-    'ru-RU': 'Точность и тайминг на фабрике с движущимися контейнерами.',
-    'zh-CN': '玩具工厂流体节奏解谜，精准把握移动容器的时机。',
-    'en-US': 'Precision flow timing inside a moving toy factory with limited supply.'
-  }},
   { id: 'pixel_bomber', file: 'pixel_bomberman.html', source: 'quickplay', name: 'Pixel Bomber', emoji: '💥', category: 'arcade', desc: {
     'pt-BR': 'Arena de bombas, blocos e rivais explosivos.',
     'es-ES': 'Arena de bombas, bloques y rivales explosivos.',
@@ -410,55 +421,6 @@ export const QUICKPLAY_GAMES = [
     'ru-RU': 'Крестики-нолики 4×4 против искусственного интеллекта.',
     'zh-CN': '4×4 量子井字棋，挑战智能 AI。',
     'en-US': '4×4 tactical tic-tac-toe against the AI.'
-  }},
-  { id: 'pulso_genius', file: 'memory_genius.html', source: 'quickplay', name: 'Pulso Genius', emoji: '🧠', category: 'puzzle', desc: {
-    'pt-BR': 'Memorize sequências de cores e bata seus recordes.',
-    'es-ES': 'Memoriza secuencias de colores y supera tus récords.',
-    'ru-RU': 'Запоминайте цветовые последовательности и бейте рекорды.',
-    'zh-CN': '记忆霓虹色彩序列，不断刷新最高分纪录。',
-    'en-US': 'Memorize escalating color sequences and beat your high score.'
-  }},
-  { id: 'the_worm', file: 'the_worm.html', source: 'quickplay', name: 'The Worm', emoji: '🐍', category: 'arcade', desc: {
-    'pt-BR': 'Snake reimaginado com um verme bioluminescente.',
-    'es-ES': 'Snake reimaginado con un gusano bioluminiscente.',
-    'ru-RU': 'Переосмысленная «Змейка» с биолюминесцентным червём.',
-    'zh-CN': '生物荧光蠕虫版贪吃蛇，附带道具与三档难度。',
-    'en-US': 'Classic Snake reimagined with a bioluminescent worm and power-ups.'
-  }},
-  { id: 'zen_sudoku', file: 'sudoku.html', source: 'quickplay', name: 'Zen Sudoku', emoji: '🔢', category: 'puzzle', desc: {
-    'pt-BR': 'Sudoku clássico com três níveis de dificuldade.',
-    'es-ES': 'Sudoku clásico con tres niveles de dificultad.',
-    'ru-RU': 'Классическое судоку с тремя уровнями сложности.',
-    'zh-CN': '禅意经典数独，提供三种难度与计时排行。',
-    'en-US': 'Classic Sudoku across three difficulty tiers with local timers.'
-  }},
-  { id: 'hanoi', file: 'torre_de_hanoi.html', source: 'quickplay', name: 'Torre de Hanói', emoji: '🗼', category: 'puzzle', desc: {
-    'pt-BR': 'Resolva o desafio das torres com 3 a 8 discos.',
-    'es-ES': 'Resuelve el desafío de las torres con 3 a 8 discos.',
-    'ru-RU': 'Классическая головоломка с 3–8 дисками и авто-решением.',
-    'zh-CN': '经典汉诺塔益智挑战，支持 3 至 8 层圆盘。',
-    'en-US': 'Classic Tower of Hanoi puzzle from 3 to 8 disks with auto-solver.'
-  }},
-  { id: 'adivinhe', file: 'advinhe_o_numero.html', source: 'quickplay', name: 'Adivinhe o Número', emoji: '🎯', category: 'puzzle', desc: {
-    'pt-BR': 'Descubra o número secreto antes que o tempo termine.',
-    'es-ES': 'Descubre el número secreto antes de que se acabe el tiempo.',
-    'ru-RU': 'Угадайте секретное число, пока не вышло время.',
-    'zh-CN': '在倒计时结束前推理出神秘数字。',
-    'en-US': 'Crack the secret number before the timer hits zero.'
-  }},
-  { id: 'click_speed', file: 'click_speed.html', source: 'quickplay', name: 'Click Speed', emoji: '🖱️', category: 'arcade', desc: {
-    'pt-BR': 'Clique o mais rápido possível. O mouse que lute.',
-    'es-ES': 'Haz clic lo más rápido posible. Que resista el ratón.',
-    'ru-RU': 'Кликайте как можно быстрее и проверьте свой рекорд CPS.',
-    'zh-CN': '极限手速点击测试，多档时长挑战你的鼠标。',
-    'en-US': 'Click as fast as humanly possible across multiple timed modes.'
-  }},
-  { id: 'forca_neon', file: 'jogo_da_forca.html', source: 'quickplay', name: 'Forca Neon', emoji: '🔤', category: 'puzzle', desc: {
-    'pt-BR': 'Forca com dicas progressivas e desafios de tempo.',
-    'es-ES': 'Ahorcado con pistas progresivas y retos contrarreloj.',
-    'ru-RU': 'Неоновая «Виселица» с подсказками и игрой на время.',
-    'zh-CN': '霓虹猜词挑战，附带渐进提示与限时排行。',
-    'en-US': 'Neon hangman with progressive hints and timed rankings.'
   }},
   { id: 'atomic_raid', file: 'atomic_raid.html', source: 'quickplay', name: 'Atomic Raid', emoji: '☢️', category: 'acao', desc: {
     'pt-BR': 'Arcade shooter procedural com combustível e upgrades.',
