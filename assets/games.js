@@ -38,7 +38,7 @@ export const COLECAO2_GAMES = [
       'pt-BR': 'Lance o ímã, vasculhe as profundezas e recupere tesouros e sucata em um simulador de pesca magnética.',
       'es-ES': 'Lanza el imán, explora las profundidades y recupera tesoros y chatarra en un simulador de pesca magnética.',
       'ru-RU': 'Забрасывайте магнит, исследуйте глубины и поднимайте сокровища и металлолом в симуляторе магнитной рыбалки.',
-      'zh-CN': '抛出磁铁，探索水下深处，在磁铁钓鱼模拟器中打捞宝藏和废金属。',
+      'zh-CN': '抛出磁铁, 探索水下深处，在磁铁钓鱼模拟器中打捞宝藏和废金属。',
       'en-US': 'Cast your magnet, explore the depths, and haul up treasure and scrap in a magnet fishing simulator.'
     }
   },
