@@ -7,6 +7,24 @@ export const COLECAO2_BASE = 'https://primata-arcade.pages.dev/games/';
 
 export const COLECAO2_GAMES = [
   {
+    id: 'a_ultima_represa',
+    slug: 'a-ultima-represa',
+    source: 'colecao2',
+    earlyAccess: true,
+    name: 'A Última Represa',
+    emoji: '📖',
+    category: 'aventura',
+    c1: '#2a2016',
+    c2: '#1c3d86',
+    desc: {
+      'pt-BR': 'Livro-jogo de sobrevivência pós-apocalíptica com papel real envelhecido, tinta absorvida e dados físicos 3D.',
+      'es-ES': 'Libro-juego de supervivencia postapocalíptica con papel envejecido real, tinta absorbida y dados físicos 3D.',
+      'ru-RU': 'Постапокалиптическая книга-игра с реалистичной состаренной бумагой, впитавшимися чернилами и 3D-кубиками.',
+      'zh-CN': '末日生存互动游戏书，模拟真实泛黄纸张、毛细吸墨文字与物理3D骰子。',
+      'en-US': 'Post-apocalyptic survival gamebook with procedural aged paper, capillary ink absorption, and 3D physics dice.'
+    }
+  },
+  {
     id: 'peace_and_love',
     slug: 'peace-and-love',
     source: 'colecao2',
