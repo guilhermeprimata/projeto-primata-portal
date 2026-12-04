@@ -9,6 +9,7 @@ export const COLECAO2_GAMES = [
   {
     id: 'a_ultima_represa',
     slug: 'a-ultima-represa',
+    url: 'https://guilhermeprimata.github.io/Quickplay_Collection/a_ultima_represa.html',
     source: 'colecao2',
     earlyAccess: true,
     name: 'A Última Represa',
@@ -434,6 +435,7 @@ export const QUICKPLAY_GAMES = [
 export const ALL_GAMES = [...COLECAO2_GAMES, ...QUICKPLAY_GAMES];
 
 export function gameUrl(game) {
+  if (game.url) return game.url;
   if (game.source === 'colecao2') {
     return `${COLECAO2_BASE}${encodeURIComponent(game.slug)}/`;
   }
