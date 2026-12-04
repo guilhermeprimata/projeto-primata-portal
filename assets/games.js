@@ -7,7 +7,6 @@ export const COLECAO2_BASE = 'https://primata-arcade.pages.dev/games/';
 
 export const COLECAO2_GAMES = [
   {
-<<<<<<< HEAD
     id: 'a_ultima_represa',
     slug: 'a-ultima-represa',
     source: 'colecao2',
@@ -23,7 +22,9 @@ export const COLECAO2_GAMES = [
       'ru-RU': 'Постапокалиптическая книга-игра с реалистичной состаренной бумагой, впитавшимися чернилами и 3D-кубиками.',
       'zh-CN': '末日生存互动游戏书，模拟真实泛黄纸张、毛细吸墨文字与物理3D骰子。',
       'en-US': 'Post-apocalyptic survival gamebook with procedural aged paper, capillary ink absorption, and 3D physics dice.'
-=======
+    }
+  },
+  {
     id: 'clank',
     slug: 'clank',
     source: 'colecao2',
@@ -39,7 +40,6 @@ export const COLECAO2_GAMES = [
       'ru-RU': 'Забрасывайте магнит, исследуйте глубины и поднимайте сокровища и металлолом в симуляторе магнитной рыбалки.',
       'zh-CN': '抛出磁铁，探索水下深处，在磁铁钓鱼模拟器中打捞宝藏和废金属。',
       'en-US': 'Cast your magnet, explore the depths, and haul up treasure and scrap in a magnet fishing simulator.'
->>>>>>> 3887895aa6a0eb008b65518ce3f40afccc1bfc6f
     }
   },
   {
