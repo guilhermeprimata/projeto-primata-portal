@@ -63,6 +63,7 @@ export const translations = (lang) => {
 export const localized = (values, lang) => values[Math.max(0, locales.indexOf(lang))] || values[0];
 
 const tags = {
+  aventura: ['Aventura', 'Adventure', 'Aventura', 'Приключения', '冒险'],
   acao: ['Ação', 'Action', 'Acción', 'Экшен', '动作'],
   simulacao: ['Simulação', 'Simulation', 'Simulación', 'Симуляция', '模拟'],
   estrategia: ['Estratégia', 'Strategy', 'Estrategia', 'Стратегия', '策略'],
@@ -90,7 +91,7 @@ const tags = {
   pescaria: ['Pesca magnética', 'Magnet fishing', 'Pesca magnética', 'Магнитная рыбалка', '磁铁钓鱼'],
 };
 
-export const tagLabel = (id, lang) => localized(tags[id], lang);
+export const tagLabel = (id, lang) => Object.hasOwn(tags, id) ? localized(tags[id], lang) : id;
 
 const tagged = {
   retro: 'neon_rift_88 bob_cant_swim protocyber_cop caramelo_joe motocaos_1997 pixel_bomber pixel_joust idle_trader capital_criminal',
