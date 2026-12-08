@@ -98,14 +98,14 @@ const tagged = {
   reflexos: 'neon_rift_88 bob_cant_swim caramelo_joe protocyber_cop psycho_worms survive_ninja_mayhem snowball_avalanche brain_matrix reef_runner neon_pong rift_run corrida click_speed',
   gerenciamento: 'clank peace_and_love ant_battle_fun motocaos_1997 idle_trader capital_criminal',
   economia: 'clank idle_trader capital_criminal',
-  sobrevivencia: 'clorochaos bob_cant_swim ant_battle_fun survive_ninja_mayhem guerra_das_faccoes nebula_duel',
+  sobrevivencia: 'clorochaos bob_cant_swim ant_battle_fun survive_ninja_mayhem guerra_das_faccoes nebula_duel a_recepcionista_linha_4',
   espaco: 'orbital_anomaly alien_threat alien_threat_3d nebula_duel rift_run crystal_xplorer',
   agua: 'clank bob_cant_swim reef_runner',
   bichos: 'peace_and_love bob_cant_swim caramelo_joe ant_battle_fun psycho_worms the_worm gatinhos',
   plataforma: 'neon_rift_88 protocyber_cop',
   voo: 'alien_threat alien_threat_3d hover_heroes_2d hover_heroes_25d hover_heroes_3d iron_delta iron_delta_25d nebula_duel crystal_xplorer atomic_raid',
-  urbano: 'caramelo_joe motocaos_1997 pinote capital_criminal',
-  logica: 'orbital_anomaly toxic_stench kombo_blocks velha_quantica zen_sudoku hanoi adivinhe forca_neon',
+  urbano: 'caramelo_joe motocaos_1997 pinote capital_criminal a_recepcionista_linha_4',
+  logica: 'orbital_anomaly toxic_stench kombo_blocks velha_quantica zen_sudoku hanoi adivinhe forca_neon a_recepcionista_linha_4',
   precisao: 'arqueiro dropworks neon_pong pixel_joust corrida click_speed reef_runner',
   upgrade: 'clank caramelo_joe motocaos_1997 pinote crystal_xplorer idle_trader atomic_raid',
   pixel: 'bob_cant_swim protocyber_cop pixel_bomber pixel_joust idle_trader',
@@ -121,10 +121,10 @@ export function gameTags(game) {
 }
 
 export const themes = [
-  { id: 'plan', ids: 'capital_criminal idle_trader clank ant_battle_fun', name: ['O plano era impecável', 'The plan was flawless', 'El plan era impecable', 'План был идеален', '计划原本完美'], note: ['Dívidas, investimentos e gestão. A coluna de imprevistos é a maior.', 'Debt, investments and management. The contingency column takes up the whole sheet.', 'Deudas, inversiones y gestión. La columna de imprevistos ocupa toda la hoja.', 'Долги, инвестиции и управление. Колонка непредвиденных расходов заняла весь лист.', '债务、投资与经营。意外开支占满了整张表。'] },
+  { id: 'plan', ids: 'capital_criminal idle_trader clank ant_battle_fun a_recepcionista_linha_4', name: ['O plano era impecável', 'The plan was flawless', 'El plan era impecable', 'План был идеален', '计划原本完美'], note: ['Dívidas, investimentos e gestão. A coluna de imprevistos é a maior.', 'Debt, investments and management. The contingency column takes up the whole sheet.', 'Deudas, inversiones y gestión. La columna de imprevistos ocupa toda la hoja.', 'Долги, инвестиции и управление. Колонка непредвиденных расходов заняла весь лист.', '债务、投资与经营。意外开支占满了整张表。'] },
   { id: 'animals', ids: 'peace_and_love gatinhos bob_cant_swim caramelo_joe ant_battle_fun the_worm', name: ['Bichos com agenda própria', 'Animals with agendas', 'Animales con agenda propia', 'Животные со своими планами', '各怀心思的小动物'], note: ['Gatos para salvar, cães para acompanhar e formigas com ambição territorial.', 'Kittens to save, dogs to follow and ants with territorial ambitions.', 'Gatitos que rescatar, perros que seguir y hormigas con ambiciones territoriales.', 'Котят спасаем, за псами следуем, муравьи расширяют территорию.', '救猫、跟着狗跑，还有想扩张领地的蚂蚁。'] },
   { id: 'reflex', ids: 'neon_rift_88 protocyber_cop skate_or_die brain_matrix dropworks click_speed neon_pong', name: ['Culpa do controle', 'Blame the controller', 'Culpa del mando', 'Виноват контроллер', '都怪手柄'], note: ['Reflexo e precisão. A desculpa vem grátis.', 'Reflexes and precision. Excuses are free.', 'Reflejos y precisión. Las excusas son gratis.', 'Реакция и точность. Отговорки бесплатны.', '考验反应与精准。借口免费。'] },
   { id: 'space', ids: 'orbital_anomaly alien_threat alien_threat_3d nebula_duel crystal_xplorer', name: ['A Terra já deu', 'Done with Earth', 'La Tierra ya cansa', 'С Землёй хватит', '地球待够了'], note: ['Gravidade, mineração e abdução. Confira a bagagem de mão.', 'Gravity, mining and abductions. Mind your carry-on.', 'Gravedad, minería y abducciones. Revisa el equipaje de mano.', 'Гравитация, добыча и похищения. Проверьте ручную кладь.', '重力、采矿、外星绑架。请看好随身行李。'] },
   { id: 'water', ids: 'clank bob_cant_swim reef_runner', name: ['Vai dar água', 'In deep water', 'Agua hasta el cuello', 'По уши в воде', '水深着呢'], note: ['Mergulhe, atravesse ou pesque. A toalha é por sua conta.', 'Dive, cross or fish. Bring your own towel.', 'Bucea, cruza o pesca. La toalla corre por tu cuenta.', 'Ныряйте, переправляйтесь или рыбачьте. Полотенце захватите своё.', '潜水、渡河或钓鱼。毛巾自备。'] },
-  { id: 'quiet', ids: 'orbital_anomaly zen_sudoku hanoi velha_quantica pulso_genius forca_neon', name: ['Caos em silêncio', 'Chaos, quietly', 'Caos en silencio', 'Тихий хаос', '无声的混乱'], note: ['Para resolver problemas sem precisar explicar por que está gritando.', 'Solve problems without having to explain why you’re yelling.', 'Resuelve problemas sin explicar por qué estás gritando.', 'Решайте задачи, пока не пришлось объяснять, почему вы кричите.', '专心解题，无需解释自己为什么在喊。'] },
+  { id: 'quiet', ids: 'orbital_anomaly zen_sudoku hanoi velha_quantica pulso_genius forca_neon a_recepcionista_linha_4', name: ['Caos em silêncio', 'Chaos, quietly', 'Caos en silencio', 'Тихий хаос', '无声的混乱'], note: ['Para resolver problemas sem precisar explicar por que está gritando.', 'Solve problems without having to explain why you’re yelling.', 'Resuelve problemas sin explicar por qué estás gritando.', 'Решайте задачи, пока не пришлось объяснять, почему вы кричите.', '专心解题，无需解释自己为什么在喊。'] },
 ];

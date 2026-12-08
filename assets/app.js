@@ -1,6 +1,6 @@
-import { ALL_GAMES, gameDesc, gameUrl } from './games.js?v=4.3';
-import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js?v=4.3';
-import { frames } from './frames.js?v=4.3';
+import { ALL_GAMES, gameDesc, gameUrl } from './games.js?v=4.4';
+import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js?v=4.4';
+import { frames } from './frames.js?v=4.4';
 
 const arcade = document.body.dataset.site === 'arcade';
 const byId = (id) => document.getElementById(id);

@@ -7,6 +7,25 @@ export const COLECAO2_BASE = 'https://primata-arcade.pages.dev/games/';
 
 export const COLECAO2_GAMES = [
   {
+    id: 'a_recepcionista_linha_4',
+    slug: 'a-recepcionista-linha-4',
+    url: 'https://guilhermeprimata.github.io/a-recepcionista-linha-4/',
+    source: 'colecao2',
+    earlyAccess: true,
+    name: 'A Recepcionista: Linha 4',
+    emoji: '☎️',
+    category: 'aventura',
+    c1: '#16141c',
+    c2: '#7a162e',
+    desc: {
+      'pt-BR': 'Livro-jogo noir interativo em 3D com papel procedural, dados físicos e 4 finais na recepção do Edifício Vértice.',
+      'es-ES': 'Libro-juego noir interactivo en 3D con papel procedural, dados físicos y 4 finales en la recepción del Edificio Vértice.',
+      'ru-RU': 'Интерактивная нуарная книга-игра в 3D с процедурной бумагой, физическими кубиками и 4 концовками.',
+      'zh-CN': '3D黑色电影风格互动游戏书：程序化纸张、物理骰子与4种结局。',
+      'en-US': '3D noir interactive gamebook with procedural paper, physics dice, and 4 endings at the Vértice Building.'
+    }
+  },
+  {
     id: 'a_ultima_represa',
     slug: 'a-ultima-represa',
     url: 'https://guilhermeprimata.github.io/Quickplay_Collection/a_ultima_represa.html',
