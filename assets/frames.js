@@ -616,5 +616,39 @@ export const frames = {
       7,
       8
     ]
+  ],
+  "a_recepcionista_linha_4": [
+    [
+      "linha4-cover.webp",
+      0,
+      1
+    ],
+    [
+      "linha4-screen-1.webp",
+      0,
+      1
+    ],
+    [
+      "linha4-screen-2.webp",
+      0,
+      1
+    ]
+  ],
+  "a_ultima_represa": [
+    [
+      "represa-cover.webp",
+      0,
+      1
+    ],
+    [
+      "represa-screen-1.webp",
+      0,
+      1
+    ],
+    [
+      "represa-screen-2.webp",
+      0,
+      1
+    ]
   ]
 };
