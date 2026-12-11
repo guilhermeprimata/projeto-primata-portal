@@ -27,6 +27,8 @@ const maxTagCount = Math.max(...tagCounts.values());
 const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const hoverEffects = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
 const tagCloud = byId('tag-cloud');
+const cloudStage = tagCloud.closest('.tag-cloud-stage') ?? tagCloud;
+const cloudHover = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
 const cardsOnScreen = new Set();
 const decodedAtlases = new Map();
 const cardObserver = new IntersectionObserver((entries) => {
@@ -126,16 +128,22 @@ function renderDiscovery() {
   const weightedTags = [...tagCounts].sort(([a], [b]) =>
     tagLabel(a, state.lang).localeCompare(tagLabel(b, state.lang), state.lang)
   );
-  tagCloud.replaceChildren(...weightedTags.map(([tag, count], index) => {
+  resetCloud();
+  cloudTags = weightedTags.map(([tag, count], index) => {
     const control = button('tag', '', () => applyDiscovery('tag', tag));
-    control.append(node('span', { className: 'tag-label', text: tagLabel(tag, state.lang) }));
+    const label = node('span', { className: 'tag-label', text: tagLabel(tag, state.lang) });
+    control.append(label);
     control.dataset.tag = tag;
     control.style.setProperty('--tag-size', `${1 + 1.8 * count / maxTagCount}rem`);
-    control.style.setProperty('--depth', String(.45 + (index % 5) * .18));
-    control.style.setProperty('--phase', `${-index * .57}s`);
+    control.style.setProperty('--drift-x', `${4 + index % 4}px`);
+    control.style.setProperty('--drift-y', `${6 + index % 5}px`);
+    control.style.setProperty('--period', `${5.5 + index % 6 * .55}s`);
+    control.style.setProperty('--phase', `${-index * .79}s`);
     control.title = t('results').replace('{n}', count);
-    return control;
-  }));
+    return { tag: control, label, depth: .72 + index % 7 * .09,
+      x: 0, y: 0, speedX: 0, speedY: 0, targetX: 0, targetY: 0 };
+  });
+  tagCloud.replaceChildren(...cloudTags.map(({ tag }) => tag));
 }
 
 function matchGames() {
@@ -342,47 +350,109 @@ hero.addEventListener('pointermove', (event) => {
   hero.style.setProperty('--my', `${event.clientY - rect.top}px`);
 });
 
-let nextCloudFrame = 0;
-let pointer;
+let cloudTags = [];
+let pointer = null;
+let frameId = 0;
+let lastFrame = 0;
+let needsTargets = false;
 
-function moveTags() {
-  nextCloudFrame = 0;
-  const cloud = tagCloud.getBoundingClientRect();
-  const driftX = (pointer.x - cloud.left - cloud.width / 2) / cloud.width;
-  const driftY = (pointer.y - cloud.top - cloud.height / 2) / cloud.height;
-  const tags = [...tagCloud.children].map((tag) => [tag, tag.getBoundingClientRect()]);
-  const radius = Math.min(180, cloud.width * .34);
+function updateTargets() {
+  needsTargets = false;
+  const cloud = cloudStage.getBoundingClientRect();
+  if (!cloud.width || !cloud.height) return;
 
-  for (const [tag, rect] of tags) {
-    const dx = pointer.x - rect.left - rect.width / 2;
-    const dy = pointer.y - rect.top - rect.height / 2;
-    const proximity = Math.max(0, 1 - Math.hypot(dx, dy) / radius);
-    const pullX = 36 * driftX + dx * proximity * .24;
-    const pullY = 24 * driftY + dy * proximity * .24;
-    tag.style.setProperty('--pull-x', `${pullX.toFixed(2)}px`);
-    tag.style.setProperty('--pull-y', `${pullY.toFixed(2)}px`);
-    tag.style.setProperty('--tag-lift', (1 + .12 * proximity).toFixed(3));
+  const cursorX = Math.max(0, Math.min(cloud.width, pointer.x - cloud.left));
+  const cursorY = Math.max(0, Math.min(cloud.height, pointer.y - cloud.top));
+  const directionX = 2 * cursorX / cloud.width - 1;
+  const directionY = 2 * cursorY / cloud.height - 1;
+  const radius = Math.min(240, Math.max(110, cloud.width * .45));
+  const swayX = Math.min(39, cloud.width * .085);
+  const swayY = Math.min(28, cloud.height * .1);
+
+  for (const item of cloudTags) {
+    const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = item.tag;
+    const dx = cursorX - (offsetLeft + offsetWidth / 2);
+    const dy = cursorY - (offsetTop + offsetHeight / 2);
+    const influence = Math.max(0, 1 - Math.hypot(dx, dy) / radius) ** 2;
+    item.targetX = (swayX * directionX + dx * influence * .64) * item.depth;
+    item.targetY = (swayY * directionY + dy * influence * .64) * item.depth;
   }
+
+  tagCloud.style.setProperty('--cloud-yaw', (directionX * 15).toFixed(2) + 'deg');
+  tagCloud.style.setProperty('--cloud-pitch', (-directionY * 12).toFixed(2) + 'deg');
+  tagCloud.style.setProperty('--cursor-x', cursorX + 'px');
+  tagCloud.style.setProperty('--cursor-y', cursorY + 'px');
+  tagCloud.classList.add('is-tracking');
 }
 
-tagCloud.addEventListener('pointermove', (event) => {
-  if (!hoverEffects.matches || event.pointerType !== 'mouse') return;
+function scheduleCloudFrame() {
+  if (!frameId) frameId = requestAnimationFrame(animateCloud);
+}
+
+function animateCloud(now) {
+  frameId = 0;
+  const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .025) : 1 / 60;
+  lastFrame = now;
+  if (needsTargets && pointer) updateTargets();
+  let moving = false;
+
+  for (const item of cloudTags) {
+    const stiffness = 155 / item.depth;
+    item.speedX += ((item.targetX - item.x) * stiffness - item.speedX * 15) * dt;
+    item.speedY += ((item.targetY - item.y) * stiffness - item.speedY * 15) * dt;
+    item.x += item.speedX * dt;
+    item.y += item.speedY * dt;
+    const active = Math.hypot(item.targetX - item.x, item.targetY - item.y) > .06 ||
+      Math.hypot(item.speedX, item.speedY) > .25;
+    if (!active) {
+      item.x = item.targetX;
+      item.y = item.targetY;
+      item.speedX = item.speedY = 0;
+    }
+    item.label.style.setProperty('--offset-x', item.x.toFixed(2) + 'px');
+    item.label.style.setProperty('--offset-y', item.y.toFixed(2) + 'px');
+    item.label.style.setProperty('--lift', (1 + Math.min(Math.hypot(item.x, item.y) / 410, .09)).toFixed(3));
+    item.label.style.setProperty('--tilt', Math.max(-6, Math.min(6, item.speedX / 34)).toFixed(2) + 'deg');
+    moving ||= active;
+  }
+
+  if (moving) scheduleCloudFrame();
+  else lastFrame = 0;
+}
+
+function releaseCloud() {
+  if (!pointer) return;
+  pointer = null;
+  needsTargets = false;
+  tagCloud.classList.remove('is-tracking');
+  tagCloud.style.removeProperty('--cloud-yaw');
+  tagCloud.style.removeProperty('--cloud-pitch');
+  for (const item of cloudTags) item.targetX = item.targetY = 0;
+  scheduleCloudFrame();
+}
+
+cloudStage.addEventListener('pointermove', event => {
+  if (!cloudHover.matches || event.pointerType !== 'mouse') return;
   pointer = { x: event.clientX, y: event.clientY };
-  if (!nextCloudFrame) nextCloudFrame = requestAnimationFrame(moveTags);
-});
-
-function resetTags() {
-  cancelAnimationFrame(nextCloudFrame);
-  nextCloudFrame = 0;
-  for (const tag of tagCloud.children) {
-    tag.style.removeProperty('--pull-x');
-    tag.style.removeProperty('--pull-y');
-    tag.style.removeProperty('--tag-lift');
+  needsTargets = true;
+  scheduleCloudFrame();
+}, { passive: true });
+cloudStage.addEventListener('pointerleave', releaseCloud);
+cloudStage.addEventListener('pointercancel', releaseCloud);
+window.addEventListener('blur', releaseCloud);
+window.addEventListener('resize', releaseCloud);
+function resetCloud() {
+  releaseCloud();
+  cancelAnimationFrame(frameId);
+  frameId = lastFrame = 0;
+  for (const item of cloudTags) {
+    item.x = item.y = item.speedX = item.speedY = item.targetX = item.targetY = 0;
+    for (const property of ['--offset-x', '--offset-y', '--lift', '--tilt']) {
+      item.label.style.removeProperty(property);
+    }
   }
 }
-
-tagCloud.addEventListener('pointerleave', resetTags);
-hoverEffects.addEventListener('change', resetTags);
+cloudHover.addEventListener('change', resetCloud);
 
 byId('games').addEventListener('pointermove', (event) => {
   if (!hoverEffects.matches || event.pointerType !== 'mouse') return;

@@ -116,19 +116,59 @@ button.text-link { border: 0; background: none; padding: 0; }
 .radar { display: grid; grid-template-columns: minmax(13rem,1fr) 2.3fr; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: clamp(1.15rem,3vw,2.4rem); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(ellipse at 85% 76%, #243a363d, transparent 65%), #1a1c22; }
 .radar h3 { font-size: clamp(2.6rem,4.5vw,4rem); margin: .22rem 0 .6rem; }
 .radar p:last-child { color: var(--muted); max-width: 23rem; }
-.tag-cloud { display: flex; flex-wrap: wrap; gap: .12rem .75rem; align-items: baseline; justify-content: center; }
-.tag { background: none; border: 1px solid transparent; border-radius: 4px; padding: .1rem .3rem; min-height: 34px; color: var(--teal); font: 750 var(--tag-size,1.2rem)/1.18 var(--display); transition: color .2s, background .2s; }
+.tag-cloud-stage { min-width: 0; perspective: 680px; }
+.tag-cloud { position: relative; isolation: isolate; display: flex; flex-wrap: wrap; gap: .6rem 1.15rem; align-items: baseline; justify-content: center; padding: 1.1rem .7rem; }
+.tag { background: none; border: 1px solid transparent; border-radius: 4px; padding: .1rem .3rem; min-height: 34px; max-width: 100%; overflow-wrap: anywhere; color: var(--teal); font: 750 var(--tag-size,1.2rem)/1.18 var(--display); transition: color .2s, background .2s; }
 .tag:nth-child(3n) { color: var(--gold); }
 .tag:nth-child(5n) { color: var(--rose); }
 .tag:hover, .tag[aria-pressed=true] { color: var(--ink); background: #ffffff12; border-color: var(--line); }
 .tag-label { display: inline-block; }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .tag-cloud { padding: .75rem; }
-  .tag-label { translate: calc(var(--pull-x, 0px) * var(--depth)) calc(var(--pull-y, 0px) * var(--depth)); scale: var(--tag-lift, 1); transition: translate .46s cubic-bezier(.2,.75,.3,1), scale .46s cubic-bezier(.2,.75,.3,1); animation: tag-drift 6.5s ease-in-out var(--phase) infinite; }
-  .tag:hover .tag-label, .tag:focus-visible .tag-label { animation-play-state: paused; }
-  .tag:focus-visible .tag-label { translate: none; scale: 1; }
-  @keyframes tag-drift { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(2px); } }
+.tag:hover, .tag:focus-visible { position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tag-label {
+    translate: var(--offset-x, 0px) var(--offset-y, 0px);
+    scale: var(--lift, 1);
+    rotate: var(--tilt, 0deg);
+    animation: tag-drift var(--period) ease-in-out var(--phase) infinite;
+  }
+  .tag:focus-visible .tag-label {
+    animation: none;
+    translate: none;
+    scale: 1;
+    rotate: none;
+  }
+  @keyframes tag-drift {
+    0%, 100% { transform: translate(var(--motion-x, var(--drift-x)), 0); }
+    25% { transform: translate(0, var(--motion-y, var(--drift-y))); }
+    50% { transform: translate(calc(0px - var(--motion-x, var(--drift-x))), 0); }
+    75% { transform: translate(0, calc(0px - var(--motion-y, var(--drift-y)))); }
+  }
 }
+@media (any-hover: hover) and (prefers-reduced-motion: no-preference) {
+  .tag-cloud {
+    transform: rotateX(var(--cloud-pitch, 0deg)) rotateY(var(--cloud-yaw, 0deg));
+    transition: transform .78s cubic-bezier(.2,.75,.28,1);
+  }
+  .tag-cloud.is-tracking { transition-duration: .22s; }
+  .tag-cloud:has(.tag:focus-visible) { transform: none; transition: none; }
+  .tag-cloud::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle 175px at var(--cursor-x, 50%) var(--cursor-y, 50%), #7ee0cf29, transparent 100%);
+    transition: opacity .55s ease-out;
+  }
+  .tag-cloud.is-tracking::before { opacity: 1; transition-duration: .18s; }
+}
+@media (pointer: coarse) {
+  .tag { min-height: 42px; }
+  .tag-label { --motion-x: 2px; --motion-y: 3px; }
+}
+
 .capital { display: grid; grid-template-columns: 1fr 1.1fr; align-items: center; gap: 2rem; }
 .capital h2 { margin-bottom: 1.2rem; }
 .capital h2 span { color: var(--gold); }
