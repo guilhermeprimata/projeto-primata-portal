@@ -1,5 +1,5 @@
 import { ALL_GAMES, gameDesc, gameUrl } from './games.js?v=4.5';
-import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js?v=4.5';
+import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js?v=4.7';
 import { frames } from './frames.js?v=4.5';
 
 const arcade = document.body.dataset.site === 'arcade';
@@ -135,13 +135,13 @@ function renderDiscovery() {
     control.append(label);
     control.dataset.tag = tag;
     control.style.setProperty('--tag-size', `${1 + 1.8 * count / maxTagCount}rem`);
-    control.style.setProperty('--drift-x', `${4 + index % 4}px`);
-    control.style.setProperty('--drift-y', `${6 + index % 5}px`);
+    control.style.setProperty('--drift-x', `${7 + index % 4}px`);
+    control.style.setProperty('--drift-y', `${8 + index % 5}px`);
     control.style.setProperty('--period', `${5.5 + index % 6 * .55}s`);
     control.style.setProperty('--phase', `${-index * .79}s`);
     control.title = t('results').replace('{n}', count);
     return { tag: control, label, depth: .72 + index % 7 * .09,
-      x: 0, y: 0, speedX: 0, speedY: 0, targetX: 0, targetY: 0 };
+      x: 0, y: 0, speedX: 0, speedY: 0, targetX: 0, targetY: 0, lift: 0, targetLift: 0 };
   });
   tagCloud.replaceChildren(...cloudTags.map(({ tag }) => tag));
 }
@@ -366,16 +366,22 @@ function updateTargets() {
   const directionX = 2 * cursorX / cloud.width - 1;
   const directionY = 2 * cursorY / cloud.height - 1;
   const radius = Math.min(240, Math.max(110, cloud.width * .45));
-  const swayX = Math.min(39, cloud.width * .085);
-  const swayY = Math.min(28, cloud.height * .1);
+  const swayX = Math.min(32, cloud.width * .075);
+  const swayY = Math.min(24, cloud.height * .09);
+  const gustX = Math.max(-36, Math.min(36, pointer.travelX)) * 10;
+  const gustY = Math.max(-36, Math.min(36, pointer.travelY)) * 10;
+  pointer.travelX = pointer.travelY = 0;
 
   for (const item of cloudTags) {
     const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = item.tag;
     const dx = cursorX - (offsetLeft + offsetWidth / 2);
     const dy = cursorY - (offsetTop + offsetHeight / 2);
     const influence = Math.max(0, 1 - Math.hypot(dx, dy) / radius) ** 2;
-    item.targetX = (swayX * directionX + dx * influence * .64) * item.depth;
-    item.targetY = (swayY * directionY + dy * influence * .64) * item.depth;
+    item.targetX = (swayX * directionX + dx * influence) * item.depth;
+    item.targetY = (swayY * directionY + dy * influence) * item.depth;
+    item.speedX += gustX * influence * item.depth;
+    item.speedY += gustY * influence * item.depth;
+    item.targetLift = .14 * influence;
   }
 
   tagCloud.style.setProperty('--cloud-yaw', (directionX * 15).toFixed(2) + 'deg');
@@ -402,16 +408,18 @@ function animateCloud(now) {
     item.speedY += ((item.targetY - item.y) * stiffness - item.speedY * 15) * dt;
     item.x += item.speedX * dt;
     item.y += item.speedY * dt;
+    item.lift += (item.targetLift - item.lift) * Math.min(1, 14 * dt);
     const active = Math.hypot(item.targetX - item.x, item.targetY - item.y) > .06 ||
-      Math.hypot(item.speedX, item.speedY) > .25;
+      Math.hypot(item.speedX, item.speedY) > .25 || Math.abs(item.targetLift - item.lift) > .002;
     if (!active) {
       item.x = item.targetX;
       item.y = item.targetY;
       item.speedX = item.speedY = 0;
+      item.lift = item.targetLift;
     }
     item.label.style.setProperty('--offset-x', item.x.toFixed(2) + 'px');
     item.label.style.setProperty('--offset-y', item.y.toFixed(2) + 'px');
-    item.label.style.setProperty('--lift', (1 + Math.min(Math.hypot(item.x, item.y) / 410, .09)).toFixed(3));
+    item.label.style.setProperty('--lift', (1 + item.lift).toFixed(3));
     item.label.style.setProperty('--tilt', Math.max(-6, Math.min(6, item.speedX / 34)).toFixed(2) + 'deg');
     moving ||= active;
   }
@@ -427,13 +435,18 @@ function releaseCloud() {
   tagCloud.classList.remove('is-tracking');
   tagCloud.style.removeProperty('--cloud-yaw');
   tagCloud.style.removeProperty('--cloud-pitch');
-  for (const item of cloudTags) item.targetX = item.targetY = 0;
+  for (const item of cloudTags) item.targetX = item.targetY = item.targetLift = 0;
   scheduleCloudFrame();
 }
 
 cloudStage.addEventListener('pointermove', event => {
   if (!cloudHover.matches || event.pointerType !== 'mouse') return;
-  pointer = { x: event.clientX, y: event.clientY };
+  const { clientX: x, clientY: y } = event;
+  pointer = {
+    x, y,
+    travelX: pointer ? pointer.travelX + x - pointer.x : 0,
+    travelY: pointer ? pointer.travelY + y - pointer.y : 0
+  };
   needsTargets = true;
   scheduleCloudFrame();
 }, { passive: true });
@@ -447,6 +460,7 @@ function resetCloud() {
   frameId = lastFrame = 0;
   for (const item of cloudTags) {
     item.x = item.y = item.speedX = item.speedY = item.targetX = item.targetY = 0;
+    item.lift = item.targetLift = 0;
     for (const property of ['--offset-x', '--offset-y', '--lift', '--tilt']) {
       item.label.style.removeProperty(property);
     }

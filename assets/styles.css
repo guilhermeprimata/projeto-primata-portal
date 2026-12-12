@@ -113,7 +113,7 @@ button.text-link { border: 0; background: none; padding: 0; }
 .theme:hover, .theme[aria-pressed=true] { transform: translateY(-3px); border-color: var(--gold); }
 .theme strong { display: block; font: 750 clamp(1.65rem,3vw,2.55rem)/1 var(--display); margin-bottom: .4rem; }
 .theme span { color: var(--muted); font-size: .94rem; }
-.radar { display: grid; grid-template-columns: minmax(13rem,1fr) 2.3fr; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: clamp(1.15rem,3vw,2.4rem); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(ellipse at 85% 76%, #243a363d, transparent 65%), #1a1c22; }
+.radar { scroll-margin-top: 92px; display: grid; grid-template-columns: minmax(13rem,1fr) 2.3fr; gap: 1.5rem; align-items: center; margin-top: 1.5rem; padding: clamp(1.15rem,3vw,2.4rem); border: 1px solid var(--line); border-radius: 8px; background: radial-gradient(ellipse at 85% 76%, #243a363d, transparent 65%), #1a1c22; }
 .radar h3 { font-size: clamp(2.6rem,4.5vw,4rem); margin: .22rem 0 .6rem; }
 .radar p:last-child { color: var(--muted); max-width: 23rem; }
 .tag-cloud-stage { min-width: 0; perspective: 680px; }
