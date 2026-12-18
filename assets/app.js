@@ -1,5 +1,5 @@
 import { ALL_GAMES, gameDesc, gameUrl } from './games.js?v=4.5';
-import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js?v=4.7';
+import { locales, translations, localized, tagLabel, gameTags, themes } from './editorial.js?v=4.8';
 import { frames } from './frames.js?v=4.5';
 
 const arcade = document.body.dataset.site === 'arcade';
@@ -28,6 +28,7 @@ const motion = matchMedia('(prefers-reduced-motion: no-preference)');
 const hoverEffects = matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
 const tagCloud = byId('tag-cloud');
 const cloudStage = tagCloud.closest('.tag-cloud-stage') ?? tagCloud;
+const radar = tagCloud.closest('.radar') ?? cloudStage;
 const cloudHover = matchMedia('(any-hover: hover) and (prefers-reduced-motion: no-preference)');
 const cardsOnScreen = new Set();
 const decodedAtlases = new Map();
@@ -358,13 +359,14 @@ let needsTargets = false;
 
 function updateTargets() {
   needsTargets = false;
+  const panel = radar.getBoundingClientRect();
   const cloud = cloudStage.getBoundingClientRect();
-  if (!cloud.width || !cloud.height) return;
+  if (!panel.width || !panel.height || !cloud.width || !cloud.height) return;
 
-  const cursorX = Math.max(0, Math.min(cloud.width, pointer.x - cloud.left));
-  const cursorY = Math.max(0, Math.min(cloud.height, pointer.y - cloud.top));
-  const directionX = 2 * cursorX / cloud.width - 1;
-  const directionY = 2 * cursorY / cloud.height - 1;
+  const cursorX = pointer.x - cloud.left;
+  const cursorY = pointer.y - cloud.top;
+  const directionX = Math.max(-1, Math.min(1, 2 * (pointer.x - panel.left) / panel.width - 1));
+  const directionY = Math.max(-1, Math.min(1, 2 * (pointer.y - panel.top) / panel.height - 1));
   const radius = Math.min(240, Math.max(110, cloud.width * .45));
   const swayX = Math.min(32, cloud.width * .075);
   const swayY = Math.min(24, cloud.height * .09);
@@ -439,7 +441,7 @@ function releaseCloud() {
   scheduleCloudFrame();
 }
 
-cloudStage.addEventListener('pointermove', event => {
+radar.addEventListener('pointermove', event => {
   if (!cloudHover.matches || event.pointerType !== 'mouse') return;
   const { clientX: x, clientY: y } = event;
   pointer = {
@@ -450,8 +452,8 @@ cloudStage.addEventListener('pointermove', event => {
   needsTargets = true;
   scheduleCloudFrame();
 }, { passive: true });
-cloudStage.addEventListener('pointerleave', releaseCloud);
-cloudStage.addEventListener('pointercancel', releaseCloud);
+radar.addEventListener('pointerleave', releaseCloud);
+radar.addEventListener('pointercancel', releaseCloud);
 window.addEventListener('blur', releaseCloud);
 window.addEventListener('resize', releaseCloud);
 function resetCloud() {
